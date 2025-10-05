@@ -4,6 +4,7 @@ import { walletAPI } from '../services/api';
 function WalletInfo({ wallet, balance, onBalanceUpdate }) {
   const [loading, setLoading] = useState(false);
   const [showMnemonic, setShowMnemonic] = useState(false);
+  const [addingFunds, setAddingFunds] = useState(false);
 
   const refreshBalance = async () => {
     if (!wallet?.address) return;
@@ -32,6 +33,45 @@ function WalletInfo({ wallet, balance, onBalanceUpdate }) {
   const truncateAddress = (address) => {
     if (!address) return '';
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
+  };
+
+  const addFunds = async () => {
+    if (!wallet?.address) {
+      console.error('No wallet address available');
+      return;
+    }
+    
+    console.log(`🔍 Adding funds to wallet: ${wallet.address}`);
+    setAddingFunds(true);
+    
+    try {
+      const response = await fetch(`http://localhost:4000/api/wallet/add-balance/${wallet.address}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      console.log(`📡 Response status: ${response.status}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to add funds');
+      }
+      
+      const result = await response.json();
+      console.log('💰 Add funds result:', result);
+      
+      onBalanceUpdate(result.new_balance);
+      
+      // Show success message
+      console.log(`✅ Added ${result.added_balance} ETH to wallet. New balance: ${result.new_balance} ETH`);
+      alert(`✅ Added ${result.added_balance} ETH to your wallet!`);
+      
+    } catch (error) {
+      console.error('❌ Error adding funds:', error);
+      alert(`❌ Failed to add funds: ${error.message}`);
+    } finally {
+      setAddingFunds(false);
+    }
   };
 
   return (
@@ -63,18 +103,34 @@ function WalletInfo({ wallet, balance, onBalanceUpdate }) {
           <label className="block text-sm font-medium text-gray-700">
             Balance
           </label>
-          <button
-            onClick={refreshBalance}
-            disabled={loading}
-            className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400 transition-colors"
-          >
-            {loading ? '🔄' : '↻'} Refresh
-          </button>
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={refreshBalance}
+              disabled={loading}
+              className="text-xs text-blue-600 hover:text-blue-800 disabled:text-gray-400 transition-colors"
+            >
+              {loading ? '🔄' : '↻'} Refresh
+            </button>
+            {parseFloat(balance) === 0 && (
+              <button
+                onClick={addFunds}
+                disabled={addingFunds}
+                className="text-xs bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white px-2 py-1 rounded transition-colors"
+              >
+                {addingFunds ? '💰...' : '💰 Add Funds'}
+              </button>
+            )}
+          </div>
         </div>
         <div className="px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
           <span className="text-lg font-semibold text-gray-900">
             {balance} ETH
           </span>
+          {parseFloat(balance) === 0 && (
+            <div className="text-xs text-red-600 mt-1">
+              ⚠️ No funds available. Click "Add Funds" to get test ETH.
+            </div>
+          )}
         </div>
       </div>
 

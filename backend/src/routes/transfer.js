@@ -4,6 +4,7 @@ const router = express.Router();
 const { db } = require('../db');
 const { parseEther, formatEther, verifyMessage } = require('ethers');
 const crypto = require('crypto');
+// const { sendTransactionNotification } = require('../services/notifications');
 
 // Prepare transfer (creates message + nonce + short expiry)
 router.post('/prepare', (req, res) => {
@@ -94,6 +95,16 @@ router.post('/execute', (req, res) => {
     });
 
     perform();
+
+    // Send notification (async, don't wait for it) - disabled for now
+    // sendTransactionNotification('eth', {
+    //   sender,
+    //   recipient: prepared.recipient,
+    //   amount_eth: formatEther(prepared.amount_wei),
+    //   status: 'success'
+    // }).catch(err => console.error('Notification failed:', err));
+
+    console.log(`✅ Transfer completed: ${formatEther(prepared.amount_wei)} ETH from ${sender} to ${prepared.recipient}`);
 
     return res.json({
       status: 'success',

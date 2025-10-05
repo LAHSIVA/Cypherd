@@ -5,6 +5,7 @@ import { transferAPI } from '../services/api';
 function TransferForm({ wallet, balance, onBalanceUpdate }) {
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
+  const [transferType, setTransferType] = useState('ETH'); // 'ETH' or 'USD'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -20,7 +21,7 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
       setError('Please enter a valid amount greater than 0');
       return false;
     }
-    if (parseFloat(amount) > parseFloat(balance)) {
+    if (transferType === 'ETH' && parseFloat(amount) > parseFloat(balance)) {
       setError('Insufficient balance');
       return false;
     }
@@ -35,13 +36,30 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
     setSuccess('');
 
     try {
-      const transferData = await transferAPI.prepareTransfer(
-        wallet.address,
-        recipient.trim(),
-        amount
-      );
-      setPreparedTransfer(transferData);
-      setSuccess('Transfer prepared successfully! Please sign the transaction.');
+      let transferData;
+      if (transferType === 'USD') {
+        // Use USD transfer API
+        const response = await fetch('http://localhost:4000/api/usd-transfer/prepare', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sender: wallet.address,
+            recipient: recipient.trim(),
+            amount_usd: amount
+          })
+        });
+        if (!response.ok) throw new Error('Failed to prepare USD transfer');
+        transferData = await response.json();
+      } else {
+        // Use regular ETH transfer API
+        transferData = await transferAPI.prepareTransfer(
+          wallet.address,
+          recipient.trim(),
+          amount
+        );
+      }
+      setPreparedTransfer({ ...transferData, type: transferType });
+      setSuccess(`${transferType} transfer prepared successfully! Please sign the transaction.`);
     } catch (err) {
       setError(err.message);
       console.error('Error preparing transfer:', err);
@@ -64,11 +82,26 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
       const signature = await walletInstance.signMessage(preparedTransfer.message);
       
       // Execute the transfer
-      const result = await transferAPI.executeTransfer(
-        wallet.address,
-        signature,
-        preparedTransfer.nonce
-      );
+      let result;
+      if (preparedTransfer.type === 'USD') {
+        const response = await fetch('http://localhost:4000/api/usd-transfer/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sender: wallet.address,
+            signature,
+            nonce: preparedTransfer.nonce
+          })
+        });
+        if (!response.ok) throw new Error('Failed to execute USD transfer');
+        result = await response.json();
+      } else {
+        result = await transferAPI.executeTransfer(
+          wallet.address,
+          signature,
+          preparedTransfer.nonce
+        );
+      }
 
       setSuccess(`Transfer completed successfully! New balance: ${result.new_balance_eth} ETH`);
       onBalanceUpdate(result.new_balance_eth);
@@ -118,7 +151,7 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
         </div>
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Send Transfer</h2>
-          <p className="text-gray-600">Send ETH to another wallet address</p>
+          <p className="text-gray-600">Send ETH or USD to another wallet address</p>
         </div>
       </div>
 
@@ -132,6 +165,43 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
 
       {!preparedTransfer ? (
         <div className="space-y-6">
+          {/* Transfer Type Selector */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Transfer Type
+            </label>
+            <div className="flex space-x-4">
+              <button
+                type="button"
+                onClick={() => setTransferType('ETH')}
+                className={`flex-1 py-3 px-4 rounded-lg border-2 transition-all ${
+                  transferType === 'ETH'
+                    ? 'border-blue-500 bg-blue-50 text-blue-700'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <div className="text-center">
+                  <div className="text-lg font-semibold">ETH</div>
+                  <div className="text-xs text-gray-500">Send Ethereum</div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransferType('USD')}
+                className={`flex-1 py-3 px-4 rounded-lg border-2 transition-all ${
+                  transferType === 'USD'
+                    ? 'border-green-500 bg-green-50 text-green-700'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <div className="text-center">
+                  <div className="text-lg font-semibold">USD</div>
+                  <div className="text-xs text-gray-500">Send US Dollars</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Recipient Address
@@ -147,7 +217,7 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Amount (ETH)
+              Amount ({transferType})
             </label>
             <div className="relative">
               <input
@@ -220,8 +290,16 @@ function TransferForm({ wallet, balance, onBalanceUpdate }) {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-600">Amount:</span>
-              <span className="font-semibold text-lg">{amount} ETH</span>
+              <span className="font-semibold text-lg">
+                {transferType === 'USD' ? `$${amount} USD` : `${amount} ETH`}
+              </span>
             </div>
+            {preparedTransfer?.type === 'USD' && preparedTransfer?.eth_amount && (
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Equivalent ETH:</span>
+                <span className="text-gray-700">{preparedTransfer.eth_amount} ETH</span>
+              </div>
+            )}
           </div>
 
           {error && (

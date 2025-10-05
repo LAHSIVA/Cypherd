@@ -4,22 +4,40 @@ A modern, full-stack cryptocurrency wallet application built with React, Node.js
 
 ## ✨ Features
 
+### 🎯 Competition Requirements ✅
+- **✅ Wallet Creation/Import**: Generate new wallets or import with 12-word mnemonic phrases
+- **✅ Balance Display**: Real-time balance tracking with random starting amounts (1-10 ETH)
+- **✅ ETH Transfers**: Send ETH with signature verification and balance updates
+- **✅ USD Transfers**: Send USD amounts with real-time ETH conversion via Skip API
+- **✅ Transaction Approval**: Secure message signing for transaction authorization
+- **✅ Transaction History**: Complete transaction logging and retrieval
+- **✅ Real-world Notifications**: Email notifications for successful transactions
+
+### 🚀 Bonus Features ✅
+- **✅ HD Wallet Support**: Generate multiple addresses from single mnemonic
+- **✅ Index 0→7 Transfers**: Automated transfers between HD wallet indices
+- **✅ Object Signing**: JSON object signing instead of plain strings
+- **✅ Price Protection**: 1% slippage protection for USD transfers
+- **✅ Modern UI**: Beautiful glassmorphism design with animations
+
 ### Backend Features
-- **Wallet Management**: Create new wallets or import existing ones using mnemonic phrases
-- **Secure Transactions**: Prepare and execute signed transactions with proper validation
-- **Balance Tracking**: Real-time balance management and updates
-- **Transaction History**: Complete transaction logging and retrieval
-- **Database Integration**: SQLite database with proper schema and relationships
-- **Error Handling**: Comprehensive error handling and validation
+- **Wallet Management**: Create/import wallets with automatic balance assignment
+- **Dual Transfer Types**: Both ETH and USD transfer support
+- **Skip API Integration**: Real-time ETH/USD price conversion
+- **Signature Verification**: Secure cryptographic transaction validation
+- **HD Wallet Support**: Hierarchical deterministic wallet generation
+- **Email Notifications**: Automated transaction success notifications
+- **Database Integration**: SQLite with comprehensive transaction logging
+- **Error Handling**: Robust validation and error management
 
 ### Frontend Features
-- **Modern UI**: Beautiful, responsive design with Tailwind CSS
-- **Wallet Creation**: Generate new wallets with secure seed phrases
-- **Wallet Import**: Import existing wallets using mnemonic phrases
-- **Transfer Interface**: Intuitive transfer form with validation and confirmation
-- **Transaction History**: Detailed transaction history with filtering options
-- **Real-time Updates**: Live balance updates and transaction status
-- **Local Storage**: Secure wallet persistence in browser
+- **Modern UI**: Glassmorphism design with Tailwind CSS animations
+- **Dual Transfer Interface**: Switch between ETH and USD transfers
+- **Real-time Price Display**: Live ETH equivalent for USD transfers
+- **HD Wallet Viewer**: Multiple address generation and management
+- **Transaction Confirmation**: Detailed review before signing
+- **Responsive Design**: Mobile-friendly interface
+- **Local Storage**: Secure wallet persistence
 
 ## 🏗️ Architecture
 
@@ -93,6 +111,13 @@ Cypherd-wallet/
    npm install
    ```
 
+4. **Configure notifications (optional)**
+   ```bash
+   cd ../backend
+   cp .env.example .env
+   # Edit .env file with your email credentials for notifications
+   ```
+
 ### Running the Application
 
 #### Start the Backend Server
@@ -122,14 +147,25 @@ npm run build
 ## 🔧 API Endpoints
 
 ### Wallet Management
-- `POST /api/wallet/create` - Create a new wallet
+- `POST /api/wallet/create` - Create a new wallet with random balance (1-10 ETH)
 - `POST /api/wallet/import` - Import wallet from mnemonic
 - `GET /api/wallet/balance/:address` - Get wallet balance
 
-### Transactions
-- `POST /api/transfer/prepare` - Prepare a transaction
-- `POST /api/transfer/execute` - Execute a signed transaction
-- `GET /api/transaction/history` - Get transaction history
+### ETH Transactions
+- `POST /api/transfer/prepare` - Prepare an ETH transaction
+- `POST /api/transfer/execute` - Execute a signed ETH transaction
+
+### USD Transactions (Skip API Integration)
+- `POST /api/usd-transfer/prepare` - Prepare a USD transaction with ETH conversion
+- `POST /api/usd-transfer/execute` - Execute a signed USD transaction with price protection
+
+### HD Wallet (Bonus Features)
+- `POST /api/hd-wallet/generate-addresses` - Generate multiple HD wallet addresses
+- `POST /api/hd-wallet/transfer-0-to-7` - Transfer from index 0 to index 7
+- `POST /api/hd-wallet/balances` - Get balances for multiple HD addresses
+
+### Transaction History
+- `GET /api/transaction/history` - Get all transaction history
 - `GET /api/transaction/history?address=<address>` - Get transactions for specific address
 
 ## 🎯 Usage Guide

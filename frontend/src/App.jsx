@@ -43,6 +43,48 @@ function App() {
     setWalletBalance('0');
   };
 
+  const fixAllZeroBalances = async () => {
+    try {
+      console.log('🔍 Testing backend connection...');
+      
+      // First test backend health
+      const healthResponse = await fetch('http://localhost:4000/api/health');
+      if (!healthResponse.ok) {
+        throw new Error('Backend not responding');
+      }
+      
+      const healthData = await healthResponse.json();
+      console.log('✅ Backend health:', healthData);
+      
+      // Now fix zero balances
+      const response = await fetch('http://localhost:4000/api/wallet/fix-zero-balances', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        console.log('Fixed zero balances:', result);
+        alert(`✅ Fixed ${result.fixed_wallets?.length || 0} wallets with zero balance`);
+        
+        // Refresh current wallet balance if it exists
+        if (currentWallet) {
+          const balanceResponse = await fetch(`http://localhost:4000/api/wallet/balance/${currentWallet.address}`);
+          if (balanceResponse.ok) {
+            const balanceData = await balanceResponse.json();
+            setWalletBalance(balanceData.balance_eth);
+          }
+        }
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fix balances');
+      }
+    } catch (error) {
+      console.error('❌ Error fixing zero balances:', error);
+      alert(`❌ Error: ${error.message}`);
+    }
+  };
+
   const tabs = [
     { id: 'create', label: 'Create Wallet', icon: '🔐' },
     { id: 'import', label: 'Import Wallet', icon: '📥' },
@@ -67,14 +109,25 @@ function App() {
                 <p className="text-xs text-gray-500 font-medium">Secure • Modern • Decentralized</p>
               </div>
             </div>
-            {currentWallet && (
+            <div className="flex items-center space-x-3">
+              {/* Development: Fix Zero Balances Button */}
               <button
-                onClick={handleLogout}
-                className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-white hover:bg-gradient-to-r hover:from-error-500 hover:to-error-600 rounded-lg transition-all duration-200 border border-gray-200 hover:border-error-500 shadow-soft hover:shadow-medium transform hover:scale-105"
+                onClick={fixAllZeroBalances}
+                className="px-3 py-2 text-xs font-medium text-green-700 hover:text-white hover:bg-green-600 rounded-lg transition-all duration-200 border border-green-200 hover:border-green-600 shadow-soft hover:shadow-medium transform hover:scale-105"
+                title="Fix all wallets with 0 balance (Development)"
               >
-                🚪 Logout
+                💰 Fix Balances
               </button>
-            )}
+              
+              {currentWallet && (
+                <button
+                  onClick={handleLogout}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-white hover:bg-gradient-to-r hover:from-error-500 hover:to-error-600 rounded-lg transition-all duration-200 border border-gray-200 hover:border-error-500 shadow-soft hover:shadow-medium transform hover:scale-105"
+                >
+                  🚪 Logout
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </header>
