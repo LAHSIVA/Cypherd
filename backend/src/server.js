@@ -7,6 +7,7 @@ const { db } = require('./db');
 const walletRouter = require('./routes/wallet');
 const transferRouter = require('./routes/transfer');
 const txRouter = require('./routes/txs');
+const transactionRouter = require('./routes/transaction');
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use((req, res, next) => {
 // Routes
 app.use('/api/wallet', walletRouter);
 app.use('/api/transfer', transferRouter);
+app.use('/api/transaction', transactionRouter);
 app.use('/api/txs', txRouter);
 
 // 404 handler
